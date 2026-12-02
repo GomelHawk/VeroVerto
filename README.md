@@ -17,6 +17,12 @@ you read best. With VeroVerto you select the text with the mouse, as you would t
 and a small row of language buttons appears above the prompt for a few seconds. Press
 one, and the translation opens in a pane beside the conversation.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/GomelHawk/VeroVerto/main/assets/promo.png"
+       alt="VeroVerto at work in Claude Code"
+       width="840">
+</p>
+
 ## What you get
 
 - One click from copied text to a translation:
