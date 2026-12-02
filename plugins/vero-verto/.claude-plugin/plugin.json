@@ -1,0 +1,15 @@
+{
+  "name": "vero-verto",
+  "displayName": "VeroVerto",
+  "description": "The shift is swift. Copy text in Claude Code and read it in your language in one click.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Dmitry Koshelenko",
+    "url": "https://github.com/GomelHawk"
+  },
+  "homepage": "https://github.com/GomelHawk/VeroVerto",
+  "repository": "https://github.com/GomelHawk/VeroVerto",
+  "license": "MIT",
+  "keywords": ["translate", "translation", "language", "copy", "selection"],
+  "types": "./types/index.d.ts"
+}
