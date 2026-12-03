@@ -290,7 +290,13 @@ copy consults it, so no installed copy can opt out.
   layout it is in on every render (`e.viewport.isFullscreen`) and on `command.run`
   (`e.presentation.isFullscreen`).
 - **`$.state` cannot be written while a `ui.render` hook draws.** The band's render only
-  sets the module's `isMainScreen` and `isFullscreenSeen`; the poll acts on them.
+  sets the module's `isMainScreen` and `isFullscreenSeen`; the poll acts on them. The
+  `desktop` surface reports no layout: a render there sets `isFullscreenSeen` (the
+  selection is asked for, and answers nothing where the app keeps it) and `isAppSeen`,
+  which the command reads so that its status names `/vero-verto <text>` (`APP_NOTE`)
+  instead of `/tui fullscreen`. Text typed after the command (`e.args`) is the text to
+  translate on any surface, by the selection's own route (`capText`, the pane's
+  `SECRET_NOTE` for text that looks like a secret, nothing sent before a pick).
 - **`$.store` is a JSON file of the plugin's own under the user's Claude Code
   configuration directory**, kept by the engine, one per marketplace the plugin comes
   from, and an uninstall leaves it. A stopped copy counts nothing, so there is nothing to

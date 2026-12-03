@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0.1 - 2026-12-03
+
+### New
+
+- **`/vero-verto` followed by text translates that text.** No selection is needed, so it
+  works in the desktop app and in a terminal outside the fullscreen layout.
+
+### Fixed
+
+- **The desktop app.** VeroVerto looks for a selection there too, and `/vero-verto` says
+  how to use it in the app instead of pointing at `/tui fullscreen`, a terminal command.
+
 ## 1.0.0 - 2026-12-02
 
 ### New

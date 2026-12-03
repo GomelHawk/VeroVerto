@@ -107,6 +107,11 @@ only in its fullscreen layout. If selecting text in Claude Code does not show a 
 note at the bottom, type `/tui fullscreen` once: Claude Code restarts and picks up your
 conversation where it was. `/vero-verto` also tells you when the layout is off.
 
+In the desktop app there is no such layout. Type `/vero-verto` followed by the text you
+want translated, and pick a language in the pane; where the app shows a plugin what you
+select, selecting text offers the row as well. The same command works in a terminal that
+is not in the fullscreen layout.
+
 ### Translate something
 
 1. Select some text with the mouse. Claude Code copies it, as it always does.
@@ -164,6 +169,7 @@ type `/vero-verto`.
 | You type | What happens |
 | :-- | :-- |
 | `/vero-verto` with text selected | The pane opens on the full list of languages, ready for typing: the way to translate with the keyboard, or to translate text that got no row. |
+| `/vero-verto` followed by text | The pane opens on the full list of languages for that text: no selection needed, so it works in the desktop app and outside the fullscreen layout. |
 | `/vero-verto` with nothing selected | It says what VeroVerto does, which languages the row offers now, and whether the fullscreen layout is on. |
 
 ### What is sent, and where

@@ -63,7 +63,9 @@ const MIN_PROMPT_CHARS = 20
 const RTL = new Set(['AR', 'FA', 'HE'])
 
 const FULLSCREEN_NOTE =
-  'VeroVerto works in the fullscreen layout, where selecting text copies it. Type `/tui fullscreen` to switch: Claude Code restarts and resumes this conversation.'
+  'VeroVerto works in the fullscreen layout, where selecting text copies it. Type `/tui fullscreen` to switch: Claude Code restarts and resumes this conversation. Or type `/vero-verto` followed by the text to translate.'
+const APP_NOTE =
+  'Type `/vero-verto` followed by the text, and pick a language in the pane. Where the app shows a plugin what you select, selecting text also offers a band above the prompt for a few seconds.'
 
 const INITIAL: View = { source: { kind: 'dev' } }
 const view = atom({ plugin: 'vero-verto', key: 'view' } as const, INITIAL)
@@ -143,7 +145,7 @@ async function fillCommand($: EngineInterface, command: string, isConfirmed = fa
 
 // The beginning of the text the pane works on, so the person sees what a pick sends; a
 // text that looks like it holds a secret (only `/vero-verto` takes one) is not shown.
-const SECRET_NOTE = 'The selected text looks like it holds a password or a key. It is sent only if you pick a language.'
+const SECRET_NOTE = 'The text looks like it holds a password or a key. It is sent only if you pick a language.'
 const shownExcerpt = (text: string) => (looksSecret(text) ? SECRET_NOTE : excerpt(text))
 
 // Every press runs through here, so a failure is a toast rather than an unhandled
@@ -206,6 +208,8 @@ let lastText = ''
 let candidate = ''
 let isMainScreen = false
 let isFullscreenSeen = false
+// a surface other than the terminal has drawn: the desktop app, which has no layouts
+let isAppSeen = false
 let isInteractive = true
 let lastTick = -Infinity
 let nextId = 1
@@ -456,7 +460,7 @@ async function closePane($: EngineInterface) {
 
 // What `/vero-verto` answers while the plugin works and nothing is selected: the name, the
 // slogan, what it does, and the languages it would offer now.
-async function statusText($: EngineInterface, isMain: boolean): Promise<string> {
+async function statusText($: EngineInterface, isMain: boolean, isInApp: boolean): Promise<string> {
   const now = await $.clock.now()
   const { base, picks } = await preferences($, now)
   const { popular } = bandLanguages(base, picks, undefined, now)
@@ -467,9 +471,11 @@ async function statusText($: EngineInterface, isMain: boolean): Promise<string> 
     '',
     'Copy text in Claude Code and read it in your language in one click.',
     '',
-    isMain
-      ? FULLSCREEN_NOTE
-      : 'Select text with the mouse: Claude Code copies it, and for a few seconds a band above the prompt offers to translate it. With text selected, `/vero-verto` opens the full list of languages.',
+    isInApp
+      ? APP_NOTE
+      : isMain
+        ? FULLSCREEN_NOTE
+        : 'Select text with the mouse: Claude Code copies it, and for a few seconds a band above the prompt offers to translate it. With text selected, `/vero-verto` opens the full list of languages; so does `/vero-verto` followed by the text.',
     '',
     `The band offers now: ${offered}, and \`…\` for every language.`,
     used === 0 ? 'It learns the languages you pick; nothing picked yet.' : `It learns the languages you pick: ${used} so far.`,
@@ -495,13 +501,14 @@ export const register: Register = on => {
     await $.command
       .register({
         name: 'vero-verto',
-        description: 'VeroVerto: translate the selected text, or see what it does',
+        description: 'VeroVerto: translate the selected text or the text typed after it, or see what it does',
       })
       .catch(() => undefined)
     stopWatching()
     lastText = ''
     candidate = ''
     isMainScreen = false
+    isAppSeen = false
     isInteractive = e.isInteractive
     // stopped: the command answers, the band says how to move; nothing else happens
     if (legacy !== undefined) $.ui.toast(legacyToast(DISPLAY, legacy), { timeoutMs: 8000 })
@@ -539,13 +546,17 @@ export const register: Register = on => {
   on('command.run', { command: 'vero-verto' }, async ($, e) => {
     const v = await read($, view)
     if (isStopped(v)) return { text: stoppedMessage(v) }
-    const isMain = e.presentation?.isFullscreen === false
-    let selected = isMain ? undefined : await $.ui.selection().catch(() => undefined)
+    // text typed after the command is the text to translate: the route that needs no
+    // selection, on any surface
+    const typed = e.args.trim()
+    const isInApp = isAppSeen || (await $.session.surfaces().catch(() => [])).some(surface => surface !== 'terminal')
+    const isMain = !isInApp && e.presentation?.isFullscreen === false
+    let selected = typed !== '' || isMain ? undefined : await $.ui.selection().catch(() => undefined)
     // as for the band: a selection inside the person's own draft is not theirs to send
     const draft = selected === undefined ? '' : ((await $.prompt.read().catch(() => undefined))?.text ?? '')
     if (selected !== undefined && draft !== '' && draft.includes(selected.text.trim())) selected = undefined
-    const text = selected?.text.trim() || v.band?.text || ''
-    if (text === '') return { text: await statusText($, isMain) }
+    const text = typed || selected?.text.trim() || v.band?.text || ''
+    if (text === '') return { text: await statusText($, isMain, isInApp) }
     if (selected !== undefined) lastText = selected.text
     const capped = capText(text)
     const now = await $.clock.now()
@@ -587,7 +598,9 @@ export const register: Register = on => {
   // few seconds. What the plugins beneath drew stays under either row.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface === 'terminal' && e.viewport?.isFullscreen === false) isMainScreen = true
-    if (e.viewport?.isFullscreen === true) isFullscreenSeen = true
+    // the desktop app has no layouts: whether it shows a plugin the selection is found by asking
+    if (e.surface !== 'terminal') isAppSeen = true
+    if (e.viewport?.isFullscreen === true || e.surface === 'desktop') isFullscreenSeen = true
     const v = await read($, view)
     if (e.props.hasSurvey) return next(e)
     if (!isStopped(v)) {

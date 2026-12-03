@@ -423,6 +423,32 @@ for (const surface of ['terminal', 'desktop'] as const) {
   })
 
   describe(`/vero-verto and /clear on ${surface}`, () => {
+    test('with nothing selected the command says how to use it here', async ($, on) => {
+      fakeWorld(on)
+      await start($, surface)
+      // the row above the prompt is drawn before anything is typed
+      await mountBand($, surface, surface === 'terminal' ? { columns: 120, rows: 40, isFullscreen: false } : undefined)
+      const said = await command($, false)
+      if (surface === 'terminal') {
+        expect(said).toContain('Type `/tui fullscreen` to switch')
+        expect(said).toContain('Or type `/vero-verto` followed by the text to translate.')
+      } else {
+        expect(said).not.toContain('/tui fullscreen')
+        expect(said).toContain('Type `/vero-verto` followed by the text, and pick a language in the pane.')
+      }
+    })
+
+    test('in the desktop app the selection is asked for without any layout being reported', async ($, on) => {
+      if (surface !== 'desktop') return
+      const seen = fakeWorld(on)
+      await start($, surface)
+      const band = await mountBand($, surface, undefined)
+      await seen.copy(PROSE)
+      await seen.clock.advance(600)
+      expect(seen.selectionReads.length).toBeGreaterThan(0)
+      expect(await band.find({ type: 'Text', text: 'Translate:' })).toBeDefined()
+    })
+
     test('with text selected, the command opens the full list with the keys', async ($, on) => {
       const seen = fakeWorld(on, { selection: { text: 'one' } })
       await start($, surface)
@@ -566,10 +592,34 @@ describe('guards and limits', () => {
     const pane = await mountPane($, surface)
     const texts = (await pane.findAll({ type: 'Text' })).map(t => t.text)
     expect(texts.some(t => t.includes('s3cret'))).toBe(false)
-    expect(texts).toContain('The selected text looks like it holds a password or a key. It is sent only if you pick a language.')
+    expect(texts).toContain('The text looks like it holds a password or a key. It is sent only if you pick a language.')
     expect(seen.calls).toEqual([])
     await pane.press({ key: 'vero-verto-pick:DE' })
     expect(seen.calls).toHaveLength(1)
+  })
+
+  test('/vero-verto followed by text: the pane opens on that text, with no selection and on the main screen too', async ($, on) => {
+    const seen = fakeWorld(on)
+    await start($, surface)
+    const typed = async (args: string, isFullscreen: boolean) =>
+      ((await $.command.run({ command: 'vero-verto', args, origin: { kind: 'composer' }, presentation: { isFullscreen, columns: 120 } })) as { text?: string }).text ?? ''
+    expect(await typed(`  ${PROSE}  `, false)).toBe('VeroVerto: pick a language in the pane - type to narrow the list, Enter takes the first.')
+    expect(seen.selectionReads).toEqual([])
+    const pane = await mountPane($, surface)
+    expect(seen.calls).toEqual([])
+    await pane.press({ key: 'vero-verto-pick:DE' })
+    expect(seen.calls).toHaveLength(1)
+  })
+
+  test('/vero-verto followed by text that looks like a secret: not shown, and sent only on a pick', async ($, on) => {
+    const seen = fakeWorld(on)
+    await start($, surface)
+    await $.command.run({ command: 'vero-verto', args: SECRET, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } })
+    const pane = await mountPane($, surface)
+    const texts = (await pane.findAll({ type: 'Text' })).map(t => t.text)
+    expect(texts.some(t => t.includes('s3cret'))).toBe(false)
+    expect(texts).toContain('The text looks like it holds a password or a key. It is sent only if you pick a language.')
+    expect(seen.calls).toEqual([])
   })
 
   test('no band for a selection that looks like a secret', async ($, on) => {
