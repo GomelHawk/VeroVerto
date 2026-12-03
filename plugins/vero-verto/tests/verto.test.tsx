@@ -427,26 +427,30 @@ for (const surface of ['terminal', 'desktop'] as const) {
       fakeWorld(on)
       await start($, surface)
       // the row above the prompt is drawn before anything is typed
-      await mountBand($, surface, surface === 'terminal' ? { columns: 120, rows: 40, isFullscreen: false } : undefined)
+      await mountBand($, surface, surface === 'terminal' ? { columns: 120, rows: 40, isFullscreen: false } : { columns: 120, rows: 40 })
       const said = await command($, false)
       if (surface === 'terminal') {
         expect(said).toContain('Type `/tui fullscreen` to switch')
         expect(said).toContain('Or type `/vero-verto` followed by the text to translate.')
       } else {
         expect(said).not.toContain('/tui fullscreen')
-        expect(said).toContain('Type `/vero-verto` followed by the text, and pick a language in the pane.')
+        expect(said).toContain('Type `/vero-verto` followed by the text (paste it after the command), and pick a language in the pane.')
+        expect(said).toContain('The pane offers first: ')
+        expect(said).not.toContain('band')
       }
     })
 
-    test('in the desktop app the selection is asked for without any layout being reported', async ($, on) => {
+    test('in the desktop app the selection is never asked for', async ($, on) => {
       if (surface !== 'desktop') return
-      const seen = fakeWorld(on)
+      const seen = fakeWorld(on, { selection: { text: PROSE } })
       await start($, surface)
-      const band = await mountBand($, surface, undefined)
+      // the app reports no fullscreen layout
+      const band = await mountBand($, surface, { columns: 120, rows: 40 })
       await seen.copy(PROSE)
       await seen.clock.advance(600)
-      expect(seen.selectionReads.length).toBeGreaterThan(0)
-      expect(await band.find({ type: 'Text', text: 'Translate:' })).toBeDefined()
+      expect(await command($, false)).toContain('Type `/vero-verto` followed by the text')
+      expect(seen.selectionReads).toEqual([])
+      expect(await band.find({ type: 'Text', text: 'Translate:' })).toBeUndefined()
     })
 
     test('with text selected, the command opens the full list with the keys', async ($, on) => {

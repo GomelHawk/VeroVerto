@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.2 - 2026-12-03
+
+### Fixed
+
+- In the desktop app `/vero-verto` describes what works there: the command followed by
+  the text, and the languages the pane offers first. It no longer mentions a row that the
+  app cannot show.
+- VeroVerto does not ask the desktop app for a selection: the app gives a plugin none.
+
 ## 1.0.1 - 2026-12-03
 
 ### New

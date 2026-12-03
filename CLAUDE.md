@@ -291,10 +291,11 @@ copy consults it, so no installed copy can opt out.
   (`e.presentation.isFullscreen`).
 - **`$.state` cannot be written while a `ui.render` hook draws.** The band's render only
   sets the module's `isMainScreen` and `isFullscreenSeen`; the poll acts on them. The
-  `desktop` surface reports no layout: a render there sets `isFullscreenSeen` (the
-  selection is asked for, and answers nothing where the app keeps it) and `isAppSeen`,
-  which the command reads so that its status names `/vero-verto <text>` (`APP_NOTE`)
-  instead of `/tui fullscreen`. Text typed after the command (`e.args`) is the text to
+  `desktop` surface reports no layout and answers a plugin no selection (seen in Claude
+  Code Desktop, 2026-12-03): nothing is read there - a render only sets `isAppSeen`, which
+  the command reads to skip the selection and to say how it works in the app
+  (`APP_NOTE`: `/vero-verto <text>`, the pane's languages, no word of a band or of
+  `/tui fullscreen`). Text typed after the command (`e.args`) is the text to
   translate on any surface, by the selection's own route (`capText`, the pane's
   `SECRET_NOTE` for text that looks like a secret, nothing sent before a pick).
 - **`$.store` is a JSON file of the plugin's own under the user's Claude Code

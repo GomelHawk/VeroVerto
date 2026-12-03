@@ -64,8 +64,7 @@ const RTL = new Set(['AR', 'FA', 'HE'])
 
 const FULLSCREEN_NOTE =
   'VeroVerto works in the fullscreen layout, where selecting text copies it. Type `/tui fullscreen` to switch: Claude Code restarts and resumes this conversation. Or type `/vero-verto` followed by the text to translate.'
-const APP_NOTE =
-  'Type `/vero-verto` followed by the text, and pick a language in the pane. Where the app shows a plugin what you select, selecting text also offers a band above the prompt for a few seconds.'
+const APP_NOTE = 'Type `/vero-verto` followed by the text (paste it after the command), and pick a language in the pane.'
 
 const INITIAL: View = { source: { kind: 'dev' } }
 const view = atom({ plugin: 'vero-verto', key: 'view' } as const, INITIAL)
@@ -477,7 +476,7 @@ async function statusText($: EngineInterface, isMain: boolean, isInApp: boolean)
         ? FULLSCREEN_NOTE
         : 'Select text with the mouse: Claude Code copies it, and for a few seconds a band above the prompt offers to translate it. With text selected, `/vero-verto` opens the full list of languages; so does `/vero-verto` followed by the text.',
     '',
-    `The band offers now: ${offered}, and \`…\` for every language.`,
+    `${isInApp ? 'The pane offers first' : 'The band offers now'}: ${offered}, and \`…\` for every language.`,
     used === 0 ? 'It learns the languages you pick; nothing picked yet.' : `It learns the languages you pick: ${used} so far.`,
   ].join('\n')
 }
@@ -508,6 +507,7 @@ export const register: Register = on => {
     lastText = ''
     candidate = ''
     isMainScreen = false
+    isFullscreenSeen = false
     isAppSeen = false
     isInteractive = e.isInteractive
     // stopped: the command answers, the band says how to move; nothing else happens
@@ -551,7 +551,7 @@ export const register: Register = on => {
     const typed = e.args.trim()
     const isInApp = isAppSeen || (await $.session.surfaces().catch(() => [])).some(surface => surface !== 'terminal')
     const isMain = !isInApp && e.presentation?.isFullscreen === false
-    let selected = typed !== '' || isMain ? undefined : await $.ui.selection().catch(() => undefined)
+    let selected = typed !== '' || isMain || isInApp ? undefined : await $.ui.selection().catch(() => undefined)
     // as for the band: a selection inside the person's own draft is not theirs to send
     const draft = selected === undefined ? '' : ((await $.prompt.read().catch(() => undefined))?.text ?? '')
     if (selected !== undefined && draft !== '' && draft.includes(selected.text.trim())) selected = undefined
@@ -598,9 +598,10 @@ export const register: Register = on => {
   // few seconds. What the plugins beneath drew stays under either row.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface === 'terminal' && e.viewport?.isFullscreen === false) isMainScreen = true
-    // the desktop app has no layouts: whether it shows a plugin the selection is found by asking
+    // the desktop app shows a plugin no selection: nothing is read there, and the command
+    // says how to translate without one
     if (e.surface !== 'terminal') isAppSeen = true
-    if (e.viewport?.isFullscreen === true || e.surface === 'desktop') isFullscreenSeen = true
+    if (e.viewport?.isFullscreen === true) isFullscreenSeen = true
     const v = await read($, view)
     if (e.props.hasSurvey) return next(e)
     if (!isStopped(v)) {
